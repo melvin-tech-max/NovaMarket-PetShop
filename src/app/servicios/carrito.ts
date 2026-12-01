@@ -1,5 +1,13 @@
-import { Injectable, signal, computed } from '@angular/core';
+
+import {
+  Injectable,
+  signal,
+  computed,
+  inject
+} from '@angular/core';
+
 import type { Producto } from '../datos/productos';
+import { StorageService } from './storage.service';
 
 export interface ProductoCarrito extends Producto {
   cantidad: number;
@@ -10,77 +18,110 @@ export interface ProductoCarrito extends Producto {
 })
 export class Carrito {
 
-  // Clave para guardar los productos en el navegador
+  private storage = inject(StorageService);
+
   private readonly clave = 'novamarket_carrito';
 
-  // Recuperar los productos guardados
-  private items = signal<ProductoCarrito[]>(
-    this.cargarCarrito()
-  );
+  private items = signal<ProductoCarrito[]>([]);
 
   productos = this.items.asReadonly();
 
-  // Calcular cantidad total de productos
+  private listo = signal(false);
+
+  inicializado = this.listo.asReadonly();
+
+  private inicializacion: Promise<void>;
+
+  private colaGuardado: Promise<void> = Promise.resolve();
+
+  // Cantidad total de productos
   cantidadTotal = computed(() =>
     this.items().reduce(
       (total, p) => total + p.cantidad, 0
     )
   );
 
-  // Calcular precio total
+  // Precio total
   total = computed(() =>
     this.items().reduce(
       (total, p) => total + p.precio * p.cantidad, 0
     )
   );
 
-  // NUEVO: Recuperar carrito guardado
-  private cargarCarrito(): ProductoCarrito[] {
+  constructor() {
 
-    try {
+    this.inicializacion = this.cargarCarrito();
 
-      const datos = localStorage.getItem(this.clave);
+    void this.inicializacion.catch(error => {
+      console.error('Error al inicializar carrito:', error);
+    });
 
-      if (datos) {
+  }
 
-        const productos = JSON.parse(datos);
+  // Recuperar productos guardados
+  private async cargarCarrito(): Promise<void> {
 
-        return Array.isArray(productos) ? productos : [];
+    const datos = await this.storage.obtener<ProductoCarrito[]>(
+      this.clave
+    );
+
+    if (Array.isArray(datos)) {
+
+      this.items.set(datos);
+
+    } else {
+
+      // Migrar datos anteriores de localStorage
+      const anteriores = localStorage.getItem(this.clave);
+
+      if (anteriores) {
+
+        const productos = JSON.parse(anteriores);
+
+        if (Array.isArray(productos)) {
+
+          await this.storage.guardar(
+            this.clave,
+            productos
+          );
+
+          this.items.set(productos);
+
+          console.log('Carrito migrado a Ionic Storage');
+
+        }
 
       }
 
-      return [];
-
-    } catch (error) {
-
-      console.error('Error al recuperar carrito:', error);
-
-      return [];
-
     }
+
+    this.listo.set(true);
+
+    console.log('Carrito recuperado:', this.items());
 
   }
 
-  // NUEVO: Guardar carrito en el navegador
-  private guardarCarrito() {
+  // Guardar cambios en orden
+  private guardarCarrito(): Promise<void> {
 
-    try {
+    const datos = this.items().map(p => ({ ...p }));
 
-      localStorage.setItem(
-        this.clave,
-        JSON.stringify(this.items())
-      );
+    const guardado = this.colaGuardado.then(() =>
+      this.storage.guardar(this.clave, datos)
+    );
 
-    } catch (error) {
-
+    this.colaGuardado = guardado.catch(error => {
       console.error('Error al guardar carrito:', error);
+    });
 
-    }
+    return guardado;
 
   }
 
-  // Agregar un producto
-  agregar(producto: Producto) {
+  // Agregar producto
+  async agregar(producto: Producto): Promise<void> {
+
+    await this.inicializacion;
 
     const existente = this.items().find(
       p => p.id === producto.id
@@ -88,7 +129,7 @@ export class Carrito {
 
     if (existente) {
 
-      this.aumentar(producto.id);
+      await this.aumentar(producto.id);
 
     } else {
 
@@ -97,17 +138,16 @@ export class Carrito {
         { ...producto, cantidad: 1 }
       ]);
 
-      this.guardarCarrito();
+      await this.guardarCarrito();
 
     }
-
-    console.log('Productos en carrito:', this.items());
-    console.log('Cantidad total:', this.cantidadTotal());
 
   }
 
   // Aumentar cantidad
-  aumentar(id: number) {
+  async aumentar(id: number): Promise<void> {
+
+    await this.inicializacion;
 
     this.items.update(lista =>
       lista.map(p =>
@@ -117,12 +157,14 @@ export class Carrito {
       )
     );
 
-    this.guardarCarrito();
+    await this.guardarCarrito();
 
   }
 
   // Disminuir cantidad
-  disminuir(id: number) {
+  async disminuir(id: number): Promise<void> {
+
+    await this.inicializacion;
 
     this.items.update(lista =>
       lista.map(p =>
@@ -135,27 +177,31 @@ export class Carrito {
       )
     );
 
-    this.guardarCarrito();
+    await this.guardarCarrito();
 
   }
 
-  // Eliminar un producto
-  eliminar(id: number) {
+  // Eliminar producto
+  async eliminar(id: number): Promise<void> {
+
+    await this.inicializacion;
 
     this.items.update(lista =>
       lista.filter(p => p.id !== id)
     );
 
-    this.guardarCarrito();
+    await this.guardarCarrito();
 
   }
 
-  // Vaciar el carrito
-  vaciar() {
+  // Vaciar carrito
+  async vaciar(): Promise<void> {
+
+    await this.inicializacion;
 
     this.items.set([]);
 
-    this.guardarCarrito();
+    await this.guardarCarrito();
 
   }
 

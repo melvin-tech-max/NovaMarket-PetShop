@@ -1,4 +1,8 @@
-import { provideZoneChangeDetection } from '@angular/core';
+
+import {
+  provideZoneChangeDetection,
+  importProvidersFrom
+} from '@angular/core';
 
 import { bootstrapApplication } from '@angular/platform-browser';
 
@@ -16,6 +20,9 @@ import {
   provideIonicAngular
 } from '@ionic/angular';
 
+// SEMANA 4 - Almacenamiento local
+import { IonicStorageModule } from '@ionic/storage-angular';
+
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 
@@ -31,6 +38,13 @@ bootstrapApplication(AppComponent, {
     },
 
     provideIonicAngular(),
+
+    // SEMANA 4 - Configuración de Ionic Storage
+    importProvidersFrom(
+      IonicStorageModule.forRoot({
+        name: 'novamarket_db'
+      })
+    ),
 
     provideRouter(
       routes,

@@ -75,8 +75,39 @@
     </ion-menu>
 
     <!-- Contenido principal -->
-    <ion-router-outlet id="main-content">
-    </ion-router-outlet>
+
+<!-- Contenido principal -->
+<div id="main-content" class="contenido-principal">
+
+  <!-- Indicador de conectividad - Semana 4 -->
+  @if (network.conectado() === true) {
+
+    <div class="estado-conexion online" role="status">
+      <ion-icon name="wifi-outline"></ion-icon>
+      <span>Conectado</span>
+    </div>
+
+  } @else if (network.conectado() === false) {
+
+    <div class="estado-conexion offline" role="status">
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+      <span>
+        Estás sin conexión, tus datos se guardarán localmente.
+      </span>
+    </div>
+
+  } @else {
+
+    <div class="estado-conexion verificando" role="status">
+      Verificando conexión...
+    </div>
+
+  }
+
+  <ion-router-outlet></ion-router-outlet>
+
+</div>
+
 
   </ion-split-pane>
 

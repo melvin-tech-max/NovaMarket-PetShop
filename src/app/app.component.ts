@@ -1,5 +1,5 @@
 
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -25,8 +25,12 @@ import {
   homeOutline,
   gridOutline,
   cartOutline,
-  locationOutline
+  locationOutline,
+  wifiOutline,
+  cloudOfflineOutline
 } from 'ionicons/icons';
+
+import { NetworkService } from './servicios/network.service';
 
 @Component({
   selector: 'app-root',
@@ -50,8 +54,10 @@ import {
     IonMenuToggle
   ]
 })
-
 export class AppComponent {
+
+  // Servicio de conectividad - Semana 4
+  public network = inject(NetworkService);
 
   constructor() {
 
@@ -60,7 +66,9 @@ export class AppComponent {
       homeOutline,
       gridOutline,
       cartOutline,
-      locationOutline
+      locationOutline,
+      wifiOutline,
+      cloudOfflineOutline
     });
 
   }
