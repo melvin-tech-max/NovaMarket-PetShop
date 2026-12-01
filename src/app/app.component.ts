@@ -1,9 +1,11 @@
+
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import {
   IonApp,
   IonRouterOutlet,
+  IonSplitPane,
   IonMenu,
   IonHeader,
   IonToolbar,
@@ -35,6 +37,7 @@ import {
     RouterLink,
     IonApp,
     IonRouterOutlet,
+    IonSplitPane,
     IonMenu,
     IonHeader,
     IonToolbar,
