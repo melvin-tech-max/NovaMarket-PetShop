@@ -22,9 +22,9 @@ import {
   gridOutline,
   carOutline,
   locationOutline,
-  heartOutline
+  heartOutline,
+  personCircleOutline
 } from 'ionicons/icons';
-
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
@@ -49,13 +49,14 @@ export class HomePage {
 
   constructor() {
 
-    addIcons({
-      pawOutline,
-      cartOutline,
-      gridOutline,
-      carOutline,
-      locationOutline,
-      heartOutline
+addIcons({
+  pawOutline,
+  cartOutline,
+  gridOutline,
+  carOutline,
+  locationOutline,
+  heartOutline,
+  personCircleOutline
     });
 
   }

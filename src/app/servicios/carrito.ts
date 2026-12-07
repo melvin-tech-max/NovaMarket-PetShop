@@ -3,205 +3,598 @@ import {
   Injectable,
   signal,
   computed,
-  inject
+  inject,
+  effect
 } from '@angular/core';
 
 import type { Producto } from '../datos/productos';
-import { StorageService } from './storage.service';
 
-export interface ProductoCarrito extends Producto {
-  cantidad: number;
-}
+import type {
+  EstadoCarrito,
+  ProductoCarrito
+} from '../modelos/estado-carrito';
+
+import type {
+  OperacionSync,
+  TipoOperacionSync,
+  DatosOperacionSync
+} from '../modelos/operacion-sync';
+
+import { StorageService } from './storage.service';
+import { CarritoStorage } from './carrito-storage';
+import { Auth } from './auth';
+
+// Mantener compatibilidad con las pantallas existentes.
+export type { ProductoCarrito } from '../modelos/estado-carrito';
 
 @Injectable({
   providedIn: 'root'
 })
 export class Carrito {
 
-  private storage = inject(StorageService);
+  private readonly storage = inject(StorageService);
+  private readonly carritoStorage = inject(CarritoStorage);
+  private readonly auth = inject(Auth);
 
-  private readonly clave = 'novamarket_carrito';
+  private readonly claveAnterior = 'novamarket_carrito';
 
-  private items = signal<ProductoCarrito[]>([]);
+  private readonly claveActual = computed(() => {
 
-  productos = this.items.asReadonly();
+    if (!this.auth.inicializado()) {
+      return null;
+    }
 
-  private listo = signal(false);
+    return this.carritoStorage.obtenerClave(
+      this.auth.usuarioId()
+    );
 
-  inicializado = this.listo.asReadonly();
+  });
 
-  private inicializacion: Promise<void>;
+  // Estado interno del carrito.
+  private readonly estado = signal<EstadoCarrito | null>(null);
 
-  private colaGuardado: Promise<void> = Promise.resolve();
+  private readonly claveCargada = signal<string | null>(null);
 
-  // Cantidad total de productos
-  cantidadTotal = computed(() =>
-    this.items().reduce(
-      (total, p) => total + p.cantidad, 0
-    )
+  private readonly listo = signal(false);
+
+  private readonly estadoError = signal('');
+
+  readonly error = this.estadoError.asReadonly();
+
+  // Control de operaciones consecutivas.
+  private cola: Promise<void> = Promise.resolve();
+
+  private versionCarga = 0;
+
+  // Verificar que el carrito corresponde a la sesión actual.
+  readonly inicializado = computed(() =>
+
+    this.listo() &&
+    this.claveActual() !== null &&
+    this.claveActual() === this.claveCargada()
+
   );
 
-  // Precio total
-  total = computed(() =>
-    this.items().reduce(
-      (total, p) => total + p.precio * p.cantidad, 0
+  // Productos disponibles para las pantallas.
+  readonly productos = computed(() =>
+
+    this.inicializado()
+      ? this.estado()?.productos ?? []
+      : []
+
+  );
+
+  // Operaciones pendientes del usuario actual.
+  readonly operacionesPendientes = computed(() =>
+
+    this.inicializado()
+      ? this.estado()?.operacionesPendientes ?? []
+      : []
+
+  );
+
+  readonly cantidadPendientes = computed(() =>
+
+    this.operacionesPendientes().length
+
+  );
+
+  // Indicar si existe una base inicial por reconciliar.
+  readonly basePendiente = computed(() =>
+
+    this.inicializado() &&
+    this.estado() !== null &&
+    this.estado()?.basePendiente !== null
+
+  );
+
+  // Cantidad total de productos.
+  readonly cantidadTotal = computed(() =>
+
+    this.productos().reduce(
+      (total, producto) => total + producto.cantidad,
+      0
     )
+
+  );
+
+  // Importe total del carrito.
+  readonly total = computed(() =>
+
+    this.productos().reduce(
+      (total, producto) =>
+        total + producto.precio * producto.cantidad,
+      0
+    )
+
   );
 
   constructor() {
 
-    this.inicializacion = this.cargarCarrito();
+    // Recuperar el carrito cuando cambia la sesión.
+    effect(() => {
 
-    void this.inicializacion.catch(error => {
-      console.error('Error al inicializar carrito:', error);
-    });
+      const clave = this.claveActual();
 
-  }
+      const usuarioId = this.auth.usuarioId();
 
-  // Recuperar productos guardados
-  private async cargarCarrito(): Promise<void> {
+      const version = ++this.versionCarga;
 
-    const datos = await this.storage.obtener<ProductoCarrito[]>(
-      this.clave
-    );
+      this.listo.set(false);
 
-    if (Array.isArray(datos)) {
+      this.claveCargada.set(null);
 
-      this.items.set(datos);
+      this.estado.set(null);
 
-    } else {
+      this.estadoError.set('');
 
-      // Migrar datos anteriores de localStorage
-      const anteriores = localStorage.getItem(this.clave);
+      if (clave === null) {
+        return;
+      }
 
-      if (anteriores) {
+      void this.encolar(async () => {
 
-        const productos = JSON.parse(anteriores);
+        try {
 
-        if (Array.isArray(productos)) {
-
-          await this.storage.guardar(
-            this.clave,
-            productos
+          await this.cargarCarrito(
+            usuarioId,
+            clave,
+            version
           );
 
-          this.items.set(productos);
+        } catch (error) {
 
-          console.log('Carrito migrado a Ionic Storage');
+          if (
+            version === this.versionCarga &&
+            clave === this.claveActual()
+          ) {
+
+            this.estadoError.set(
+              'No se pudo recuperar el carrito.'
+            );
+
+          }
+
+          console.error(
+            'Error al cargar carrito:',
+            error
+          );
 
         }
 
-      }
+      });
+
+    });
+
+  }
+
+  // Ejecutar las operaciones locales de forma ordenada.
+  private encolar(
+    operacion: () => Promise<void>
+  ): Promise<void> {
+
+    const resultado = this.cola.then(operacion);
+
+    this.cola = resultado.catch(error => {
+
+      console.error(
+        'Error en operación del carrito:',
+        error
+      );
+
+    });
+
+    return resultado;
+
+  }
+
+  // Recuperar el estado persistente.
+  private async cargarCarrito(
+    usuarioId: string | null,
+    clave: string,
+    version: number
+  ): Promise<void> {
+
+    const estado = await this.carritoStorage.cargar(
+      usuarioId
+    );
+
+    // Validar la base inicial antes de utilizar el estado.
+    if (
+      estado.basePendiente !== null &&
+      !Array.isArray(estado.basePendiente)
+    ) {
+
+      throw new Error(
+        'La base inicial del carrito no es válida.'
+      );
 
     }
+
+    if (
+      usuarioId === null &&
+      (
+        estado.basePendiente !== null ||
+        estado.operacionesPendientes.length > 0
+      )
+    ) {
+
+      throw new Error(
+        'El carrito visitante contiene datos de sincronización.'
+      );
+
+    }
+
+    // Evitar mostrar datos de una sesión anterior.
+    if (
+      version !== this.versionCarga ||
+      clave !== this.claveActual()
+    ) {
+      return;
+    }
+
+    this.estado.set(estado);
+
+    this.claveCargada.set(clave);
 
     this.listo.set(true);
 
-    console.log('Carrito recuperado:', this.items());
+    console.log(
+      'Carrito recuperado:',
+      estado.productos.length,
+      'productos y',
+      estado.operacionesPendientes.length,
+      'operaciones pendientes'
+    );
 
   }
 
-  // Guardar cambios en orden
-  private guardarCarrito(): Promise<void> {
+  // Consultar el carrito original sin modificarlo.
+  async consultarCarritoAnterior(): Promise<ProductoCarrito[]> {
 
-    const datos = this.items().map(p => ({ ...p }));
+    const datos = await this.storage.obtener<
+      ProductoCarrito[]
+    >(this.claveAnterior);
 
-    const guardado = this.colaGuardado.then(() =>
-      this.storage.guardar(this.clave, datos)
+    if (Array.isArray(datos)) {
+      return datos;
+    }
+
+    const anteriores = localStorage.getItem(
+      this.claveAnterior
     );
 
-    this.colaGuardado = guardado.catch(error => {
-      console.error('Error al guardar carrito:', error);
-    });
+    if (!anteriores) {
+      return [];
+    }
 
-    return guardado;
+    try {
 
-  }
+      const productos = JSON.parse(anteriores);
 
-  // Agregar producto
-  async agregar(producto: Producto): Promise<void> {
+      return Array.isArray(productos)
+        ? productos
+        : [];
 
-    await this.inicializacion;
+    } catch (error) {
 
-    const existente = this.items().find(
-      p => p.id === producto.id
-    );
+      console.error(
+        'Error al consultar carrito anterior:',
+        error
+      );
 
-    if (existente) {
-
-      await this.aumentar(producto.id);
-
-    } else {
-
-      this.items.update(lista => [
-        ...lista,
-        { ...producto, cantidad: 1 }
-      ]);
-
-      await this.guardarCarrito();
+      return [];
 
     }
 
   }
 
-  // Aumentar cantidad
+  // Crear una operación única de sincronización.
+  private crearOperacion(
+    usuarioId: string,
+    tipo: TipoOperacionSync,
+    datos: DatosOperacionSync
+  ): OperacionSync {
+
+    return {
+
+      operacion_id: crypto.randomUUID(),
+
+      usuario_id: usuarioId,
+
+      tipo_operacion: tipo,
+
+      datos: { ...datos },
+
+      creado_en: new Date().toISOString()
+
+    };
+
+  }
+
+  // Modificar productos y registrar la operación.
+  private modificar(
+    tipo: TipoOperacionSync,
+    datos: DatosOperacionSync,
+    cambio: (
+      lista: ProductoCarrito[]
+    ) => ProductoCarrito[]
+  ): Promise<void> {
+
+    const clave = this.claveActual();
+
+    const usuarioId = this.auth.usuarioId();
+
+    const version = this.versionCarga;
+
+    if (!clave || !this.inicializado()) {
+
+      return Promise.reject(
+        new Error(
+          'El carrito todavía no está disponible.'
+        )
+      );
+
+    }
+
+    return this.encolar(async () => {
+
+      if (
+        clave !== this.claveActual() ||
+        version !== this.versionCarga ||
+        !this.inicializado()
+      ) {
+
+        throw new Error(
+          'La sesión cambió durante la operación.'
+        );
+
+      }
+
+      const actual = this.estado();
+
+      if (
+        !actual ||
+        actual.usuario_id !== usuarioId
+      ) {
+
+        throw new Error(
+          'No se encontró el estado del usuario.'
+        );
+
+      }
+
+      const productos = cambio(
+        actual.productos.map(producto => ({
+          ...producto
+        }))
+      );
+
+      // Evitar registrar acciones sin cambios reales.
+      if (
+        JSON.stringify(productos) ===
+        JSON.stringify(actual.productos)
+      ) {
+        return;
+      }
+
+      const pendientes = [
+        ...actual.operacionesPendientes
+      ];
+
+      // Solo los clientes autenticados generan operaciones.
+      if (usuarioId !== null) {
+
+        pendientes.push(
+
+          this.crearOperacion(
+            usuarioId,
+            tipo,
+            datos
+          )
+
+        );
+
+      }
+
+      const nuevoEstado: EstadoCarrito = {
+
+        ...actual,
+
+        productos,
+
+        operacionesPendientes: pendientes,
+
+        actualizado_en: new Date().toISOString()
+
+      };
+
+      // Guardar productos y cola en una misma escritura.
+      await this.carritoStorage.guardar(
+        usuarioId,
+        nuevoEstado
+      );
+
+      // Actualizar la interfaz si continúa la misma sesión.
+      if (
+        clave === this.claveActual() &&
+        version === this.versionCarga
+      ) {
+
+        this.estado.set(nuevoEstado);
+
+        console.log(
+          'Operaciones pendientes:',
+          pendientes.length
+        );
+
+      }
+
+    });
+
+  }
+
+  // Agregar un producto.
+  async agregar(producto: Producto): Promise<void> {
+
+    await this.modificar(
+
+      'agregar',
+
+      {
+        producto_id: producto.id,
+        cantidad: 1
+      },
+
+      lista => {
+
+        const existente = lista.find(
+          item => item.id === producto.id
+        );
+
+        if (existente) {
+
+          return lista.map(item =>
+
+            item.id === producto.id
+
+              ? {
+                  ...item,
+                  cantidad: item.cantidad + 1
+                }
+
+              : item
+
+          );
+
+        }
+
+        return [
+          ...lista,
+          {
+            ...producto,
+            cantidad: 1
+          }
+        ];
+
+      }
+
+    );
+
+  }
+
+  // Aumentar una unidad.
   async aumentar(id: number): Promise<void> {
 
-    await this.inicializacion;
+    await this.modificar(
 
-    this.items.update(lista =>
-      lista.map(p =>
-        p.id === id
-          ? { ...p, cantidad: p.cantidad + 1 }
-          : p
+      'aumentar',
+
+      {
+        producto_id: id,
+        cantidad: 1
+      },
+
+      lista => lista.map(producto =>
+
+        producto.id === id
+
+          ? {
+              ...producto,
+              cantidad: producto.cantidad + 1
+            }
+
+          : producto
+
       )
-    );
 
-    await this.guardarCarrito();
+    );
 
   }
 
-  // Disminuir cantidad
+  // Disminuir una unidad sin bajar de uno.
   async disminuir(id: number): Promise<void> {
 
-    await this.inicializacion;
+    await this.modificar(
 
-    this.items.update(lista =>
-      lista.map(p =>
-        p.id === id
+      'disminuir',
+
+      {
+        producto_id: id,
+        cantidad: 1
+      },
+
+      lista => lista.map(producto =>
+
+        producto.id === id
+
           ? {
-              ...p,
-              cantidad: Math.max(1, p.cantidad - 1)
+              ...producto,
+              cantidad: Math.max(
+                1,
+                producto.cantidad - 1
+              )
             }
-          : p
-      )
-    );
 
-    await this.guardarCarrito();
+          : producto
+
+      )
+
+    );
 
   }
 
-  // Eliminar producto
+  // Eliminar un producto.
   async eliminar(id: number): Promise<void> {
 
-    await this.inicializacion;
+    await this.modificar(
 
-    this.items.update(lista =>
-      lista.filter(p => p.id !== id)
+      'eliminar',
+
+      {
+        producto_id: id
+      },
+
+      lista => lista.filter(
+        producto => producto.id !== id
+      )
+
     );
-
-    await this.guardarCarrito();
 
   }
 
-  // Vaciar carrito
+  // Vaciar el carrito.
   async vaciar(): Promise<void> {
 
-    await this.inicializacion;
+    await this.modificar(
 
-    this.items.set([]);
+      'vaciar',
 
-    await this.guardarCarrito();
+      {},
+
+      () => []
+
+    );
 
   }
 

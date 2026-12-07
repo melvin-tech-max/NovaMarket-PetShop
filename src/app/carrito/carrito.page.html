@@ -1,3 +1,4 @@
+
 <ion-header>
   <ion-toolbar>
 
@@ -17,29 +18,96 @@
   <div class="contenedor-carrito">
 
     <div class="encabezado">
+
       <ion-icon name="cart-outline"></ion-icon>
 
       <h1>Mi carrito de compras</h1>
 
-      <p>
-        {{ carrito.cantidadTotal() }}
-        unidades seleccionadas
-      </p>
+      @if (carrito.inicializado()) {
+
+        <p>
+          {{ carrito.cantidadTotal() }}
+          {{ carrito.cantidadTotal() === 1
+            ? 'unidad seleccionada'
+            : 'unidades seleccionadas' }}
+        </p>
+
+      }
+
     </div>
 
-    @if (carrito.productos().length > 0) {
+    <!-- ESTADO 1: Error al recuperar el carrito -->
+
+    @if (carrito.error()) {
+
+      <ion-card class="carrito-vacio">
+
+        <ion-card-content>
+
+          <ion-icon
+            name="cart-outline"
+            color="danger">
+          </ion-icon>
+
+          <h2>No se pudo cargar tu carrito</h2>
+
+          <p role="alert">
+            {{ carrito.error() }}
+          </p>
+
+          <p>
+            Intenta volver a abrir la aplicación.
+          </p>
+
+          <ion-button
+            fill="outline"
+            routerLink="/catalogo">
+
+            Volver al catálogo
+
+          </ion-button>
+
+        </ion-card-content>
+
+      </ion-card>
+
+    <!-- ESTADO 2: Carrito en preparación -->
+
+    } @else if (!carrito.inicializado()) {
+
+      <ion-card class="carrito-vacio">
+
+        <ion-card-content>
+
+          <ion-icon name="cart-outline"></ion-icon>
+
+          <h2>Preparando tu carrito</h2>
+
+          <p role="status">
+            Estamos recuperando tus productos.
+            Espera un momento.
+          </p>
+
+        </ion-card-content>
+
+      </ion-card>
+
+    <!-- ESTADO 3: Carrito con productos -->
+
+    } @else if (carrito.productos().length > 0) {
 
       <p class="instruccion">
-        Desliza un producto hacia la izquierda
-        para eliminarlo.
+        Utiliza la papelera o desliza un producto
+        hacia la izquierda para eliminarlo.
       </p>
 
       <ion-list>
 
         @for (producto of carrito.productos();
-        track producto.id) {
+          track producto.id) {
 
-          <ion-item-sliding>
+          <ion-item-sliding
+            [disabled]="vaciandoCarrito()">
 
             <ion-item>
 
@@ -61,10 +129,14 @@
 
                 <div class="cantidades">
 
+                  <!-- Disminuir cantidad -->
+
                   <ion-button
                     size="small"
                     fill="outline"
-                    [disabled]="producto.cantidad <= 1"
+                    [disabled]="producto.cantidad <= 1
+                      || vaciandoCarrito()"
+                    [attr.aria-label]="'Disminuir cantidad de ' + producto.nombre"
                     (click)="disminuir(producto.id)">
 
                     <ion-icon
@@ -74,11 +146,17 @@
 
                   </ion-button>
 
-                  <span>{{ producto.cantidad }}</span>
+                  <span>
+                    {{ producto.cantidad }}
+                  </span>
+
+                  <!-- Aumentar cantidad -->
 
                   <ion-button
                     size="small"
                     fill="outline"
+                    [disabled]="vaciandoCarrito()"
+                    [attr.aria-label]="'Aumentar cantidad de ' + producto.nombre"
                     (click)="aumentar(producto.id)">
 
                     <ion-icon
@@ -88,17 +166,40 @@
 
                   </ion-button>
 
+                  <!-- Nuevo botón: Eliminar producto -->
+
+                  <ion-button
+                    class="boton-eliminar"
+                    size="small"
+                    fill="outline"
+                    color="danger"
+                    [disabled]="vaciandoCarrito()"
+                    [attr.aria-label]="'Eliminar ' + producto.nombre"
+                    (click)="eliminar(producto.id)">
+
+                    <ion-icon
+                      slot="icon-only"
+                      name="trash-outline">
+                    </ion-icon>
+
+                  </ion-button>
+
                 </div>
 
                 <p class="subtotal">
+
                   Subtotal: RD$
+
                   {{ producto.precio * producto.cantidad
-                  | number:'1.2-2' }}
+                    | number:'1.2-2' }}
+
                 </p>
 
               </ion-label>
 
             </ion-item>
+
+            <!-- Conservar eliminación por deslizamiento -->
 
             <ion-item-options
               side="end"
@@ -107,6 +208,7 @@
               <ion-item-option
                 color="danger"
                 [expandable]="true"
+                [disabled]="vaciandoCarrito()"
                 (click)="eliminar(producto.id)">
 
                 <ion-icon
@@ -126,45 +228,65 @@
 
       </ion-list>
 
+      <!-- Resumen del pedido -->
+
       <ion-card>
 
         <ion-card-header>
+
           <ion-card-title>
             Resumen del pedido
           </ion-card-title>
+
         </ion-card-header>
 
         <ion-card-content>
 
           <div class="fila-resumen">
+
             <span>Productos</span>
-            <span>{{ carrito.cantidadTotal() }}</span>
+
+            <span>
+              {{ carrito.cantidadTotal() }}
+            </span>
+
           </div>
 
           <div class="fila-resumen">
+
             <span>Subtotal</span>
+
             <span>
               RD$ {{ carrito.total() | number:'1.2-2' }}
             </span>
+
           </div>
 
           <div class="fila-resumen">
+
             <span>Entrega</span>
+
             <span>Por calcular</span>
+
           </div>
 
           <hr>
 
           <div class="total">
+
             <span>Total productos</span>
 
             <strong>
               RD$ {{ carrito.total() | number:'1.2-2' }}
             </strong>
+
           </div>
+
+          <!-- Finalizar pedido -->
 
           <ion-button
             expand="block"
+            [disabled]="vaciandoCarrito()"
             (click)="finalizarPedido()">
 
             <ion-icon
@@ -176,9 +298,30 @@
 
           </ion-button>
 
+          <!-- Nuevo botón: Vaciar carrito -->
+
+          <ion-button
+            class="boton-vaciar"
+            expand="block"
+            fill="outline"
+            color="danger"
+            [disabled]="vaciandoCarrito()"
+            (click)="confirmarVaciarCarrito()">
+
+            <ion-icon
+              name="trash-outline"
+              slot="start">
+            </ion-icon>
+
+            Vaciar carrito
+
+          </ion-button>
+
         </ion-card-content>
 
       </ion-card>
+
+    <!-- ESTADO 4: Carrito vacío -->
 
     } @else {
 
@@ -196,7 +339,9 @@
           </p>
 
           <ion-button routerLink="/catalogo">
+
             Explorar catálogo
+
           </ion-button>
 
         </ion-card-content>

@@ -150,3 +150,72 @@ ion-menu ion-item ion-icon {
   background: #eeeeee;
   color: #555555;
 }
+
+/* ==========================================
+   SEMANA 4 - Perfil y autenticación
+   ========================================== */
+
+/* Contenedor del perfil del usuario */
+.perfil-usuario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 15px 10px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 12px;
+}
+
+/* Icono del usuario */
+.perfil-menu .perfil-usuario ion-icon {
+  font-size: 36px;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+/* Identificación del usuario */
+.perfil-usuario strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Información del perfil */
+.perfil-menu .perfil-usuario p {
+  font-size: 12px;
+  margin: 0;
+  color: #d8eee4;
+  text-align: center;
+}
+
+/* Correo del usuario autenticado */
+.correo-usuario {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Opción de cerrar sesión */
+ion-menu ion-item.opcion-cerrar-sesion {
+  --color: #b42318;
+  --background-hover: #fce8e6;
+}
+
+/* Icono de cerrar sesión */
+ion-menu ion-item.opcion-cerrar-sesion ion-icon {
+  color: #b42318;
+}
+
+/* Mensajes de error de autenticación */
+.error-sesion {
+  margin: 10px 15px;
+  padding: 12px;
+  background: #fdecea;
+  border: 1px solid #f5c2c0;
+  border-radius: 8px;
+  color: #b42318;
+  font-size: 13px;
+  text-align: center;
+}

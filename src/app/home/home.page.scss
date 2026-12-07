@@ -1,27 +1,134 @@
-#container {
+ion-toolbar {
+  --background: #216b53;
+  --color: #ffffff;
+}
+
+ion-content {
+  --background: #f7faf8;
+}
+
+.contenedor-inicio {
+  max-width: 750px;
+  margin: auto;
+}
+
+/* Bienvenida */
+.bienvenida {
+  background: #216b53;
+  color: white;
   text-align: center;
-
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  padding: 35px 20px;
+  border-radius: 18px;
 }
 
-#container strong {
-  font-size: 20px;
-  line-height: 26px;
+.bienvenida ion-icon {
+  font-size: 65px;
 }
 
-#container p {
+.bienvenida h1 {
+  font-size: 27px;
+  font-weight: bold;
+}
+
+.bienvenida p {
   font-size: 16px;
-  line-height: 22px;
-
-  color: #8c8c8c;
-
-  margin: 0;
+  color: #d8eee4;
 }
 
-#container a {
-  text-decoration: none;
+/* Imágenes de productos */
+.imagenes-mascotas {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  background: white;
+  border-radius: 18px;
+  margin: 20px 0;
+  padding: 15px;
+}
+
+.imagenes-mascotas img {
+  width: 45%;
+  height: 200px;
+  object-fit: contain;
+}
+
+/* Tarjetas */
+ion-card {
+  --background: #ffffff;
+  --color: #26352e;
+
+  margin: 20px 0;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #00000010;
+  text-align: center;
+}
+
+ion-card h2 {
+  color: #216b53;
+  font-size: 23px;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+ion-card p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+/* Botones */
+ion-button {
+  --background: #216b53;
+  --color: white;
+  --border-radius: 10px;
+
+  margin-top: 15px;
+  min-height: 45px;
+}
+
+ion-button[fill="outline"] {
+  --background: transparent;
+  --color: #216b53;
+  --border-color: #216b53;
+}
+
+/* Información de entrega */
+.entrega ion-card-content > ion-icon {
+  font-size: 55px;
+  color: #216b53;
+}
+
+.entrega p ion-icon {
+  color: #216b53;
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+/* Pie de página */
+.pie-pagina {
+  text-align: center;
+  color: #65736d;
+  padding: 20px;
+}
+
+.pie-pagina ion-icon {
+  color: #216b53;
+  font-size: 30px;
+}
+
+/* Adaptación para teléfonos */
+@media (max-width: 480px) {
+
+  .bienvenida h1 {
+    font-size: 23px;
+  }
+
+  .imagenes-mascotas img {
+    height: 150px;
+  }
+
+  ion-card h2 {
+    font-size: 20px;
+  }
+
 }

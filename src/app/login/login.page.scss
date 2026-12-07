@@ -1,0 +1,129 @@
+
+/* PetLoversRD - Pantalla de inicio de sesion */
+
+ion-toolbar {
+  --background: #216b53;
+  --color: #ffffff;
+}
+
+ion-content {
+  --background: #f7faf8;
+}
+
+.login-container {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  padding: 30px;
+  border-radius: 24px;
+  box-shadow: 0 8px 30px rgba(33, 107, 83, 0.10);
+  box-sizing: border-box;
+}
+
+.marca {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.marca ion-icon {
+  font-size: 65px;
+  color: #216b53;
+}
+
+.marca h1 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #216b53;
+  margin: 10px 0;
+}
+
+.marca p {
+  font-size: 13px;
+  color: #667970;
+}
+
+h2 {
+  text-align: center;
+  color: #216b53;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.subtitulo {
+  text-align: center;
+  color: #667970;
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.campo {
+  background: #f7faf8;
+  border: 1px solid #dce8e1;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.campo ion-input {
+  --color: #263c33;
+}
+
+.campo ion-icon {
+  color: #216b53;
+  font-size: 20px;
+}
+
+ion-button {
+  --border-radius: 12px;
+  --color: #216b53;
+  --border-color: #216b53;
+  min-height: 46px;
+  text-transform: none;
+  font-weight: 600;
+}
+
+.boton-login {
+  --background: #216b53;
+  --color: #ffffff;
+  margin-top: 20px;
+}
+
+.separador {
+  height: 1px;
+  background: #e2eae5;
+  margin: 24px 0;
+}
+
+.mensaje-error {
+  color: #b42318;
+  background: #fef3f2;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.ubicacion {
+  text-align: center;
+  color: #667970;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+  .login-container {
+    padding: 16px;
+  }
+
+  .login-card {
+    padding: 22px;
+  }
+}
