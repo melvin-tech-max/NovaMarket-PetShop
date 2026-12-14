@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   inject
@@ -40,14 +39,144 @@ export class CarritoStorage {
       usuario_id: usuarioId,
 
       productos,
-basePendiente: usuarioId
-  ? productos.map(producto => ({ ...producto }))
-  : null,
+
+      basePendiente: usuarioId
+        ? productos.map(producto => ({ ...producto }))
+        : null,
+
+      conciliacionId: null,
+
       operacionesPendientes: [],
 
       actualizado_en: new Date().toISOString()
 
     };
+
+  }
+
+  // Validar la estructura y el propietario del estado.
+  private validarEstado(
+    usuarioId: string | null,
+    estado: EstadoCarrito
+  ): void {
+
+    if (
+      estado.version !== 1 ||
+      estado.usuario_id !== usuarioId ||
+      !Array.isArray(estado.productos) ||
+      !Array.isArray(estado.operacionesPendientes) ||
+      (
+        estado.basePendiente !== null &&
+        !Array.isArray(estado.basePendiente)
+      )
+    ) {
+
+      throw new Error(
+        'El estado almacenado del carrito no es válido.'
+      );
+
+    }
+
+    if (
+      estado.operacionesPendientes.some(
+        operacion =>
+          operacion.usuario_id !== usuarioId
+      )
+    ) {
+
+      throw new Error(
+        'Se encontraron operaciones de otro usuario.'
+      );
+
+    }
+
+    if (
+      usuarioId === null &&
+      (
+        estado.basePendiente !== null ||
+        estado.operacionesPendientes.length > 0 ||
+        estado.conciliacionId != null
+      )
+    ) {
+
+      throw new Error(
+        'El carrito visitante contiene datos de sincronización.'
+      );
+
+    }
+
+    // Validar el identificador cuando ya existe.
+    if (estado.conciliacionId != null) {
+
+      const formatoUUID =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+      if (
+        typeof estado.conciliacionId !== 'string' ||
+        !formatoUUID.test(estado.conciliacionId)
+      ) {
+
+        throw new Error(
+          'El identificador de conciliación no es válido.'
+        );
+
+      }
+
+    }
+
+  }
+
+  // Preparar y persistir el identificador de conciliación.
+  private async prepararConciliacion(
+    usuarioId: string | null,
+    estado: EstadoCarrito
+  ): Promise<EstadoCarrito> {
+
+    this.validarEstado(usuarioId, estado);
+
+    // Los visitantes no necesitan conciliación.
+    if (usuarioId === null) {
+
+      return estado;
+
+    }
+
+    // Si no existe una base pendiente, no generar otro UUID.
+    if (estado.basePendiente === null) {
+
+      return estado;
+
+    }
+
+    // Conservar el identificador previamente almacenado.
+    if (estado.conciliacionId != null) {
+
+      return estado;
+
+    }
+
+    // Generar el identificador una sola vez.
+    const nuevoEstado: EstadoCarrito = {
+
+      ...estado,
+
+      conciliacionId: crypto.randomUUID(),
+
+      actualizado_en: new Date().toISOString()
+
+    };
+
+    // Persistir antes de entregar el estado al servicio Carrito.
+    await this.guardar(
+      usuarioId,
+      nuevoEstado
+    );
+
+    console.log(
+      'Identificador de conciliación generado y almacenado.'
+    );
+
+    return nuevoEstado;
 
   }
 
@@ -65,7 +194,10 @@ basePendiente: usuarioId
     // Si no existe un carrito, preparar uno vacío.
     if (datos === null) {
 
-      return this.crearEstado(usuarioId);
+      return this.prepararConciliacion(
+        usuarioId,
+        this.crearEstado(usuarioId)
+      );
 
     }
 
@@ -78,50 +210,31 @@ basePendiente: usuarioId
         'registros'
       );
 
-      return this.crearEstado(
+      return this.prepararConciliacion(
         usuarioId,
-        datos
+        this.crearEstado(
+          usuarioId,
+          datos
+        )
       );
 
     }
 
-    // Verificar la estructura del nuevo formato.
-    if (
-      datos.version !== 1 ||
-      datos.usuario_id !== usuarioId ||
-      !Array.isArray(datos.productos) ||
-      !Array.isArray(datos.operacionesPendientes)
-    ) {
-
-      throw new Error(
-        'El estado almacenado del carrito no es válido.'
-      );
-
-    }
-
-    // Verificar el propietario de las operaciones.
-    if (
-      datos.operacionesPendientes.some(
-        operacion =>
-          operacion.usuario_id !== usuarioId
-      )
-    ) {
-
-      throw new Error(
-        'Se encontraron operaciones de otro usuario.'
-      );
-
-    }
+    // Validar y preparar el estado recuperado.
+    const estado = await this.prepararConciliacion(
+      usuarioId,
+      datos
+    );
 
     console.log(
       'Estado persistente recuperado:',
-      datos.productos.length,
+      estado.productos.length,
       'productos y',
-      datos.operacionesPendientes.length,
+      estado.operacionesPendientes.length,
       'operaciones pendientes'
     );
 
-    return datos;
+    return estado;
 
   }
 
@@ -131,26 +244,7 @@ basePendiente: usuarioId
     estado: EstadoCarrito
   ): Promise<void> {
 
-    if (estado.usuario_id !== usuarioId) {
-
-      throw new Error(
-        'El carrito no pertenece al usuario indicado.'
-      );
-
-    }
-
-    if (
-      estado.operacionesPendientes.some(
-        operacion =>
-          operacion.usuario_id !== usuarioId
-      )
-    ) {
-
-      throw new Error(
-        'No se pueden guardar operaciones de otro usuario.'
-      );
-
-    }
+    this.validarEstado(usuarioId, estado);
 
     const clave = this.obtenerClave(usuarioId);
 

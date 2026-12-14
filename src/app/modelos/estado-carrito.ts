@@ -1,4 +1,3 @@
-
 import type { Producto } from '../datos/productos';
 import type { OperacionSync } from './operacion-sync';
 
@@ -32,6 +31,10 @@ export interface EstadoCarrito {
 
   // Estado inicial pendiente de reconciliar con Supabase.
   basePendiente: ProductoCarrito[] | null;
+
+  // Identificador persistente de la conciliación inicial.
+  // Opcional para mantener compatibilidad con registros anteriores.
+  conciliacionId?: string | null;
 
   // Operaciones pendientes de sincronización.
   operacionesPendientes: OperacionSync[];

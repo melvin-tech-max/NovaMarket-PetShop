@@ -16,9 +16,37 @@ export class SupabaseService {
     );
   }
 
-  // Permite acceder al cliente de Supabase
+  // Cliente principal para autenticación y operaciones habituales.
   get cliente(): SupabaseClient {
     return this.supabase;
+  }
+
+  // Crea un cliente independiente con un token de acceso fijo.
+  crearClienteSincronizacion(
+    accessToken: string
+  ): SupabaseClient {
+
+    if (!accessToken || !accessToken.trim()) {
+      throw new Error(
+        'Se requiere un token de acceso válido para sincronizar.'
+      );
+    }
+
+    const tokenFijo = accessToken.trim();
+
+    return createClient(
+      environment.supabaseUrl,
+      environment.supabaseKey,
+      {
+        accessToken: async () => tokenFijo,
+
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
+        }
+      }
+    );
   }
 
 }

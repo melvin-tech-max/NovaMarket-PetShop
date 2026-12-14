@@ -1,4 +1,3 @@
-
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
@@ -35,8 +34,10 @@ import {
 
 // Servicios de la aplicación
 import { NetworkService } from './servicios/network.service';
-import { SupabaseService } from './servicios/supabase.service';
 import { Auth } from './servicios/auth';
+import {
+  SincronizacionAutomatica
+} from './servicios/sincronizacion-automatica';
 
 @Component({
   selector: 'app-root',
@@ -68,8 +69,9 @@ export class AppComponent {
   // Servicio centralizado de autenticación
   public readonly auth = inject(Auth);
 
-  // Servicio de Supabase
-  private readonly supabaseService = inject(SupabaseService);
+  // Coordinador global de sincronización automática
+  private readonly sincronizacionAutomatica =
+    inject(SincronizacionAutomatica);
 
   // Servicio de navegación
   private readonly router = inject(Router);
@@ -95,12 +97,13 @@ export class AppComponent {
       personCircleOutline
     });
 
-    // Ejecutar prueba temporal de conexión
-    void this.probarConexionSupabase();
+    // Activar la sincronización global.
+    this.sincronizacionAutomatica.iniciar();
+
 
   }
 
-  // Cerrar la sesión del usuario actual
+  // Cerrar la sesión del usuario actual.
   public async cerrarSesion(): Promise<void> {
 
     if (this.cerrandoSesion()) {
@@ -112,20 +115,26 @@ export class AppComponent {
 
     try {
 
-      const { error } = await this.auth.cerrarSesion();
+      const { error } =
+        await this.auth.cerrarSesion();
 
       if (error) {
+
         this.errorSesion.set(
           'No se pudo cerrar la sesión. Inténtalo nuevamente.'
         );
 
-        console.error('Error al cerrar sesión:', error.message);
+        console.error(
+          'Error al cerrar sesión:'
+        );
+
         return;
+
       }
 
       console.log('Sesión cerrada correctamente');
 
-      // Regresar a la pantalla principal
+      // Regresar a la pantalla principal.
       await this.router.navigateByUrl('/home', {
         replaceUrl: true
       });
@@ -136,40 +145,13 @@ export class AppComponent {
         'Ocurrió un error al cerrar la sesión.'
       );
 
-      console.error('Error inesperado:', error);
+      console.error(
+        'Error inesperado:'
+        );
 
     } finally {
 
       this.cerrandoSesion.set(false);
-
-    }
-
-  }
-
-  // Consultar productos desde PostgreSQL
-  private async probarConexionSupabase(): Promise<void> {
-
-    try {
-
-      console.log('Probando conexión con Supabase...');
-
-      const { data, error } = await this.supabaseService.cliente
-        .from('productos')
-        .select('id, nombre, precio')
-        .order('id');
-
-      if (error) {
-        console.error('Error de Supabase:', error);
-        return;
-      }
-
-      console.log('Conexión exitosa con Supabase');
-      console.log('Productos recuperados:', data?.length ?? 0);
-      console.table(data ?? []);
-
-    } catch (error) {
-
-      console.error('Error de conexión:', error);
 
     }
 

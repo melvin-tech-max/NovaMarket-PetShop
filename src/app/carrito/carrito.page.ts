@@ -1,6 +1,6 @@
-
 import {
   Component,
+  computed,
   inject,
   signal,
   ChangeDetectorRef
@@ -48,6 +48,8 @@ import {
 
 import { Carrito } from '../servicios/carrito';
 import { Auth } from '../servicios/auth';
+import { NetworkService } from '../servicios/network.service';
+import { Sincronizacion } from '../servicios/sincronizacion';
 
 @Component({
   selector: 'app-carrito',
@@ -87,6 +89,27 @@ export class CarritoPage {
 
   // Servicio de autenticación.
   private readonly auth = inject(Auth);
+
+  readonly network = inject(NetworkService);
+  readonly sincronizacion = inject(Sincronizacion);
+  readonly usuarioAutenticado = this.auth.autenticado;
+
+
+  readonly puedeSincronizar = computed(() =>
+    this.auth.inicializado() &&
+    this.usuarioAutenticado() &&
+    this.carrito.inicializado() &&
+    this.network.conectado() === true &&
+    !this.sincronizacion.ejecutando() &&
+    !this.vaciandoCarrito() &&
+    (this.carrito.basePendiente() || this.carrito.cantidadPendientes() > 0)
+  );
+
+  async sincronizarAhora(): Promise<void> {
+    if (!this.puedeSincronizar()) return;
+    await this.sincronizacion.sincronizar();
+  }
+
 
   // Controlador de notificaciones.
   private readonly toastCtrl = inject(ToastController);

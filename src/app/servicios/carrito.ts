@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   signal,
@@ -176,9 +175,8 @@ export class Carrito {
           }
 
           console.error(
-            'Error al cargar carrito:',
-            error
-          );
+            'Error al cargar carrito:'
+        );
 
         }
 
@@ -198,9 +196,8 @@ export class Carrito {
     this.cola = resultado.catch(error => {
 
       console.error(
-        'Error en operación del carrito:',
-        error
-      );
+        'Error en operación del carrito:'
+        );
 
     });
 
@@ -299,9 +296,8 @@ export class Carrito {
     } catch (error) {
 
       console.error(
-        'Error al consultar carrito anterior:',
-        error
-      );
+        'Error al consultar carrito anterior:'
+        );
 
       return [];
 
@@ -449,6 +445,208 @@ export class Carrito {
         );
 
       }
+
+    });
+
+  }
+    // Obtener una copia segura del estado para sincronizar.
+  obtenerEstadoSincronizacion(): {
+    estado: EstadoCarrito;
+    version: number;
+  } | null {
+
+    const usuarioId = this.auth.usuarioId();
+    const actual = this.estado();
+
+    if (
+      !usuarioId ||
+      !this.inicializado() ||
+      !actual ||
+      actual.usuario_id !== usuarioId
+    ) {
+      return null;
+    }
+
+    return {
+      estado: structuredClone(actual),
+      version: this.versionCarga
+    };
+
+  }
+
+  // Validar que continúa el mismo contexto del carrito.
+  private contextoSincronizacionValido(
+    usuarioId: string,
+    version: number
+  ): boolean {
+
+    return (
+      this.auth.inicializado() &&
+      this.auth.usuarioId() === usuarioId &&
+      this.inicializado() &&
+      this.versionCarga === version &&
+      this.claveActual() ===
+        this.carritoStorage.obtenerClave(usuarioId) &&
+      this.estado()?.usuario_id === usuarioId
+    );
+
+  }
+
+  // Persistir una confirmación sin sobrescribir otra sesión.
+  private async persistirConfirmacion(
+    usuarioId: string,
+    version: number,
+    nuevoEstado: EstadoCarrito
+  ): Promise<void> {
+
+    if (
+      !this.contextoSincronizacionValido(
+        usuarioId,
+        version
+      )
+    ) {
+      throw new Error(
+        'El contexto del carrito cambió.'
+      );
+    }
+
+    await this.carritoStorage.guardar(
+      usuarioId,
+      nuevoEstado
+    );
+
+    if (
+      this.contextoSincronizacionValido(
+        usuarioId,
+        version
+      )
+    ) {
+      this.estado.set(nuevoEstado);
+    }
+
+  }
+
+  // Confirmar una conciliación inicial exitosa.
+  confirmarConciliacion(
+    usuarioId: string,
+    conciliacionId: string,
+    version: number
+  ): Promise<void> {
+
+    return this.encolar(async () => {
+
+      if (
+        !this.contextoSincronizacionValido(
+          usuarioId,
+          version
+        )
+      ) {
+        throw new Error(
+          'La sesión cambió durante la conciliación.'
+        );
+      }
+
+      const actual = this.estado();
+
+      if (
+        !actual ||
+        !conciliacionId ||
+        actual.conciliacionId !== conciliacionId
+      ) {
+        throw new Error(
+          'El identificador de conciliación no coincide.'
+        );
+      }
+
+      // La conciliación ya fue confirmada localmente.
+      if (actual.basePendiente === null) {
+        return;
+      }
+
+      const nuevoEstado: EstadoCarrito = {
+
+        ...actual,
+
+        basePendiente: null,
+
+        actualizado_en: new Date().toISOString()
+
+      };
+
+      await this.persistirConfirmacion(
+        usuarioId,
+        version,
+        nuevoEstado
+      );
+
+    });
+
+  }
+
+  // Confirmar exclusivamente la primera operación pendiente.
+  confirmarOperacion(
+    usuarioId: string,
+    operacionId: string,
+    version: number
+  ): Promise<void> {
+
+    return this.encolar(async () => {
+
+      if (
+        !this.contextoSincronizacionValido(
+          usuarioId,
+          version
+        )
+      ) {
+        throw new Error(
+          'La sesión cambió durante la sincronización.'
+        );
+      }
+
+      const actual = this.estado();
+
+      if (!actual) {
+        throw new Error(
+          'No se encontró el estado del carrito.'
+        );
+      }
+
+      if (actual.basePendiente !== null) {
+        throw new Error(
+          'La conciliación inicial todavía está pendiente.'
+        );
+      }
+
+      const primera =
+        actual.operacionesPendientes[0];
+
+      if (
+        !primera ||
+        !operacionId ||
+        primera.operacion_id !== operacionId ||
+        primera.usuario_id !== usuarioId
+      ) {
+        throw new Error(
+          'La operación confirmada no coincide con la cola.'
+        );
+      }
+
+      const nuevoEstado: EstadoCarrito = {
+
+        ...actual,
+
+        operacionesPendientes:
+          actual.operacionesPendientes.slice(1),
+
+        actualizado_en: new Date().toISOString()
+
+      };
+
+      await this.persistirConfirmacion(
+        usuarioId,
+        version,
+        nuevoEstado
+      );
 
     });
 
