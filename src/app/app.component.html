@@ -29,11 +29,39 @@
 
           <p>Porque ellos también son familia.</p>
 
+          <!-- Identificación del usuario -->
+          <div class="perfil-usuario">
+
+            <ion-icon name="person-circle-outline"></ion-icon>
+
+            @if (!auth.inicializado()) {
+
+              <p>Verificando sesión...</p>
+
+            } @else if (auth.autenticado()) {
+
+              <strong>Cliente autenticado</strong>
+
+              <p class="correo-usuario">
+                {{ auth.correo() }}
+              </p>
+
+            } @else {
+
+              <strong>Bienvenido, visitante</strong>
+
+              <p>Explora nuestra tienda</p>
+
+            }
+
+          </div>
+
         </div>
 
         <!-- Opciones de navegación -->
         <ion-list>
 
+          <!-- Inicio -->
           <ion-menu-toggle autoHide="false">
             <ion-item routerLink="/home" button detail="false">
               <ion-icon name="home-outline" slot="start"></ion-icon>
@@ -41,6 +69,7 @@
             </ion-item>
           </ion-menu-toggle>
 
+          <!-- Catálogo -->
           <ion-menu-toggle autoHide="false">
             <ion-item routerLink="/catalogo" button detail="false">
               <ion-icon name="grid-outline" slot="start"></ion-icon>
@@ -48,6 +77,7 @@
             </ion-item>
           </ion-menu-toggle>
 
+          <!-- Mi carrito -->
           <ion-menu-toggle autoHide="false">
             <ion-item routerLink="/carrito" button detail="false">
               <ion-icon name="cart-outline" slot="start"></ion-icon>
@@ -55,7 +85,58 @@
             </ion-item>
           </ion-menu-toggle>
 
+          <!-- Opciones de autenticación -->
+          @if (auth.inicializado()) {
+
+            @if (auth.autenticado()) {
+
+              <!-- Cerrar sesión -->
+              <ion-item
+                button
+                detail="false"
+                class="opcion-cerrar-sesion"
+                [disabled]="cerrandoSesion()"
+                (click)="cerrarSesion()">
+
+                <ion-icon
+                  name="log-out-outline"
+                  slot="start">
+                </ion-icon>
+
+                <ion-label>
+                  @if (cerrandoSesion()) {
+                    Cerrando sesión...
+                  } @else {
+                    Cerrar sesión
+                  }
+                </ion-label>
+
+              </ion-item>
+
+            } @else {
+
+              <!-- Iniciar sesión -->
+              <ion-menu-toggle autoHide="false">
+                <ion-item routerLink="/login" button detail="false">
+                  <ion-icon name="log-in-outline" slot="start"></ion-icon>
+                  <ion-label>Iniciar sesión</ion-label>
+                </ion-item>
+              </ion-menu-toggle>
+
+            }
+
+          }
+
         </ion-list>
+
+        <!-- Mensajes de error de autenticación -->
+        @if (errorSesion()) {
+
+          <div class="error-sesion" role="alert">
+            {{ errorSesion() }}
+          </div>
+
+        }
 
         <!-- Información de la tienda -->
         <div class="informacion-menu">
@@ -75,8 +156,36 @@
     </ion-menu>
 
     <!-- Contenido principal -->
-    <ion-router-outlet id="main-content">
-    </ion-router-outlet>
+    <div id="main-content" class="contenido-principal">
+
+      <!-- Indicador de conectividad - Semana 4 -->
+      @if (network.conectado() === true) {
+
+        <div class="estado-conexion online" role="status">
+          <ion-icon name="wifi-outline"></ion-icon>
+          <span>Conectado</span>
+        </div>
+
+      } @else if (network.conectado() === false) {
+
+        <div class="estado-conexion offline" role="status">
+          <ion-icon name="cloud-offline-outline"></ion-icon>
+          <span>
+            Estás sin conexión, tus datos se guardarán localmente.
+          </span>
+        </div>
+
+      } @else {
+
+        <div class="estado-conexion verificando" role="status">
+          Verificando conexión...
+        </div>
+
+      }
+
+      <ion-router-outlet></ion-router-outlet>
+
+    </div>
 
   </ion-split-pane>
 

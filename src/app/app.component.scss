@@ -1,3 +1,11 @@
+
+/* Menú adaptable para tabletas y computadoras */
+ion-split-pane {
+  --side-width: 290px;
+  --side-min-width: 290px;
+  --side-max-width: 290px;
+}
+
 /* Tamaño del menú lateral */
 ion-menu {
   --width: 290px;
@@ -92,4 +100,122 @@ ion-menu ion-item ion-icon {
   display: block;
   margin-top: 25px;
   color: #89968f;
+}
+
+/* SEMANA 4 - Indicador de conectividad */
+
+.contenido-principal {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.contenido-principal ion-router-outlet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.estado-conexion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.estado-conexion ion-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.estado-conexion.online {
+  background: #e1f3e8;
+  color: #216b53;
+}
+
+.estado-conexion.offline {
+  background: #fff0d5;
+  color: #a36112;
+}
+
+.estado-conexion.verificando {
+  background: #eeeeee;
+  color: #555555;
+}
+
+/* ==========================================
+   SEMANA 4 - Perfil y autenticación
+   ========================================== */
+
+/* Contenedor del perfil del usuario */
+.perfil-usuario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 15px 10px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 12px;
+}
+
+/* Icono del usuario */
+.perfil-menu .perfil-usuario ion-icon {
+  font-size: 36px;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+/* Identificación del usuario */
+.perfil-usuario strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Información del perfil */
+.perfil-menu .perfil-usuario p {
+  font-size: 12px;
+  margin: 0;
+  color: #d8eee4;
+  text-align: center;
+}
+
+/* Correo del usuario autenticado */
+.correo-usuario {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Opción de cerrar sesión */
+ion-menu ion-item.opcion-cerrar-sesion {
+  --color: #b42318;
+  --background-hover: #fce8e6;
+}
+
+/* Icono de cerrar sesión */
+ion-menu ion-item.opcion-cerrar-sesion ion-icon {
+  color: #b42318;
+}
+
+/* Mensajes de error de autenticación */
+.error-sesion {
+  margin: 10px 15px;
+  padding: 12px;
+  background: #fdecea;
+  border: 1px solid #f5c2c0;
+  border-radius: 8px;
+  color: #b42318;
+  font-size: 13px;
+  text-align: center;
 }

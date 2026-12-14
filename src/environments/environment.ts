@@ -4,6 +4,8 @@
 
 export const environment = {
   production: false,
+  supabaseUrl: 'https://wuodkkqrzhqegolzrwlr.supabase.co',
+  supabaseKey: 'sb_publishable_LUuP-_e1L1JFZfWPJDwKiQ_v05fdxiA',
 };
 
 /*

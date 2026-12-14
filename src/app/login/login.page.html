@@ -1,0 +1,117 @@
+
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Iniciar sesión</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="login-container">
+    <div class="login-card">
+
+      <!-- Identidad de la tienda -->
+      <div class="marca">
+        <ion-icon name="paw-outline"></ion-icon>
+        <h1>PetLoversRD</h1>
+        <p>Porque ellos también son familia.</p>
+      </div>
+
+      <h2>¡Bienvenido!</h2>
+
+      <p class="subtitulo">
+        Inicia sesión para acceder a tu cuenta.
+      </p>
+
+      <!-- Formulario de inicio de sesión -->
+      <form (ngSubmit)="iniciarSesion()">
+
+        <!-- Correo electrónico -->
+        <div class="campo">
+          <ion-input
+            label="Correo electrónico"
+            labelPlacement="stacked"
+            type="email"
+            name="correo"
+            autocomplete="email"
+            placeholder="correo@ejemplo.com"
+            [(ngModel)]="correo"
+            required>
+
+            <ion-icon
+              slot="start"
+              name="mail-outline">
+            </ion-icon>
+
+          </ion-input>
+        </div>
+
+        <!-- Contraseña -->
+        <div class="campo">
+          <ion-input
+            label="Contraseña"
+            labelPlacement="stacked"
+            type="password"
+            name="contrasena"
+            autocomplete="current-password"
+            placeholder="Tu contraseña"
+            [(ngModel)]="contrasena"
+            required>
+
+            <ion-icon
+              slot="start"
+              name="lock-closed-outline">
+            </ion-icon>
+
+          </ion-input>
+        </div>
+
+        <!-- Mensaje de error -->
+        @if (mensajeError) {
+          <p class="mensaje-error" role="alert">
+            {{ mensajeError }}
+          </p>
+        }
+
+        <!-- Botón de inicio de sesión -->
+        <ion-button
+          class="boton-login"
+          expand="block"
+          type="submit"
+          [disabled]="cargando">
+
+          @if (cargando) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            <ion-icon
+              slot="start"
+              name="log-in-outline">
+            </ion-icon>
+
+            Iniciar sesión
+          }
+
+        </ion-button>
+
+      </form>
+
+      <div class="separador"></div>
+
+      <!-- Acceso como visitante -->
+      <ion-button
+        expand="block"
+        fill="outline"
+        [disabled]="cargando"
+        (click)="continuarVisitante()">
+
+        Continuar como visitante
+
+      </ion-button>
+
+      <!-- Ubicación de la tienda -->
+      <p class="ubicacion">
+        Santiago, República Dominicana
+      </p>
+
+    </div>
+  </div>
+</ion-content>

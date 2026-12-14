@@ -1,3 +1,4 @@
+
 import {
   Component,
   OnInit,
@@ -112,7 +113,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Buscar el producto seleccionado
+  // Buscar el producto seleccionado.
   ngOnInit() {
 
     this.route.queryParamMap.subscribe(params => {
@@ -132,7 +133,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // NUEVO: Actualizar la interfaz al entrar
+  // Actualizar la interfaz al entrar.
   ionViewWillEnter() {
 
     this.cdr.markForCheck();
@@ -140,7 +141,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Calcular distancia entre dos dedos
+  // Calcular distancia entre dos dedos.
   calcularDistancia(event: TouchEvent): number {
 
     const dedo1 = event.touches[0];
@@ -153,7 +154,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Detectar inicio de un gesto
+  // Detectar inicio de un gesto.
   iniciarToque(event: TouchEvent) {
 
     this.cancelarPresion();
@@ -184,7 +185,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Gesto Pinch/Zoom
+  // Gesto Pinch/Zoom.
   moverToque(event: TouchEvent) {
 
     if (
@@ -224,6 +225,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
+  // Finalizar gesto táctil.
   finalizarToque() {
 
     this.cancelarPresion();
@@ -232,6 +234,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
+  // Cancelar presión prolongada.
   cancelarPresion() {
 
     if (this.temporizador !== null) {
@@ -244,7 +247,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Restablecer tamaño de imagen
+  // Restablecer tamaño de imagen.
   restablecerZoom() {
 
     this.escala = 1;
@@ -253,7 +256,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // Gesto Long-press
+  // Gesto Long-press.
   async mostrarOpciones() {
 
     const menu = await this.actionSheetCtrl.create({
@@ -303,39 +306,80 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
-  // MODIFICADO: Agregar producto al carrito
-  async agregarAlCarrito() {
+  // SEMANA 4: Agregar producto al carrito independiente.
+  async agregarAlCarrito(): Promise<void> {
 
-    if (!this.producto) {
+    const producto = this.producto;
+
+    if (!producto) {
       return;
     }
 
-    // Agregar el producto al servicio
-    this.carrito.agregar(this.producto);
+    // Verificar que el carrito esté disponible.
+    if (!this.carrito.inicializado()) {
 
-    // Actualizar inmediatamente la interfaz
+      const aviso = await this.toastCtrl.create({
+
+        message: this.carrito.error() ||
+          'Estamos preparando tu carrito. Inténtalo nuevamente.',
+
+        duration: 2000,
+        position: 'bottom',
+        color: 'warning'
+
+      });
+
+      await aviso.present();
+
+      return;
+
+    }
+
+    try {
+
+      // Esperar a que el producto quede guardado.
+      await this.carrito.agregar(producto);
+
+    } catch (error) {
+
+      console.error(
+        'Error al agregar producto:', error
+      );
+
+      const aviso = await this.toastCtrl.create({
+
+        message:
+          'No se pudo confirmar el producto. Revisa tu carrito antes de intentarlo nuevamente.',
+
+        duration: 3000,
+        position: 'bottom',
+        color: 'danger'
+
+      });
+
+      await aviso.present();
+
+      return;
+
+    }
+
+    // Actualizar la interfaz después del almacenamiento.
     this.cdr.markForCheck();
-    this.cdr.detectChanges();
 
-    // Consultar cantidad actual
     const cantidad = this.carrito.cantidadTotal();
 
-    console.log('Cantidad actual del carrito:', cantidad);
+    console.log(
+      'Cantidad actual del carrito:', cantidad
+    );
 
-    // Mostrar notificación de confirmación
+    // Confirmar el almacenamiento del producto.
     const mensaje = await this.toastCtrl.create({
 
-      message:
-        this.producto.nombre +
-        ' agregado. Total: ' +
-        cantidad + ' unidades.',
+      message: producto.nombre + ' agregado al carrito.',
 
-      duration: 1000,
-
+      duration: 1500,
       position: 'bottom',
-
       color: 'success',
-
       icon: 'checkmark-circle-outline'
 
     });
@@ -344,6 +388,7 @@ export class DetallesPage implements OnInit, OnDestroy {
 
   }
 
+  // Liberar recursos al destruir la pantalla.
   ngOnDestroy() {
 
     this.cancelarPresion();

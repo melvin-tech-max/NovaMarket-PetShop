@@ -12,6 +12,8 @@ ion-content {
   margin: auto;
 }
 
+/* Encabezado del carrito */
+
 .encabezado {
   text-align: center;
   color: #216b53;
@@ -36,6 +38,8 @@ ion-content {
   color: #65736d;
   font-size: 13px;
 }
+
+/* Listado de productos */
 
 ion-list {
   background: white;
@@ -73,29 +77,58 @@ ion-label h2 {
   margin-top: 5px;
 }
 
+/* Controles de cantidad */
+
 .cantidades {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 8px 0;
 }
 
 .cantidades ion-button {
   --color: #216b53;
   --border-color: #216b53;
+  --border-radius: 6px;
+  --padding-start: 0;
+  --padding-end: 0;
+
   width: 35px;
-  height: 30px;
+  height: 32px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.cantidades ion-button ion-icon {
+  font-size: 17px;
 }
 
 .cantidades span {
+  min-width: 16px;
+  text-align: center;
   font-size: 17px;
   font-weight: bold;
+}
+
+/* Botón de eliminación individual */
+
+.cantidades ion-button.boton-eliminar {
+  --color: #dc2626;
+  --border-color: #dc2626;
+  --background: transparent;
+  --background-hover: #fee2e2;
+  --background-activated: #fee2e2;
+
+  margin-left: 4px;
 }
 
 .subtotal {
   font-size: 13px;
   color: #216b53;
 }
+
+/* Tarjetas del carrito */
 
 ion-card {
   --background: white;
@@ -109,6 +142,55 @@ ion-card-title {
   color: #216b53;
   font-size: 21px;
 }
+
+/* Tarjeta de sincronización */
+
+.tarjeta-sincronizacion {
+  border: 1px solid #dbe8e0;
+}
+
+.fila-sincronizacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e8efeb;
+}
+
+.fila-sincronizacion strong {
+  margin-left: auto;
+  text-align: right;
+}
+
+.estado-conectado {
+  color: #216b53;
+}
+
+.estado-desconectado {
+  color: #dc2626;
+}
+
+.estado-pendiente {
+  color: #92610b;
+}
+
+.mensaje-sincronizacion {
+  background: #edf5f0;
+  color: #216b53;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-sincronizacion ion-button.boton-sincronizar {
+  margin-top: 12px;
+  min-height: 42px;
+}
+
+/* Resumen del pedido */
 
 .fila-resumen {
   display: flex;
@@ -126,11 +208,31 @@ ion-card-title {
   margin: 20px 0;
 }
 
+/* Botón finalizar pedido */
+
 ion-card ion-button {
   --background: #216b53;
   --color: white;
   --border-radius: 10px;
 }
+
+/* Botón vaciar carrito */
+
+ion-card ion-button.boton-vaciar {
+  --background: transparent;
+  --color: #dc2626;
+  --border-color: #dc2626;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-radius: 10px;
+  --background-hover: #fee2e2;
+  --background-activated: #fee2e2;
+
+  margin-top: 12px;
+  min-height: 42px;
+}
+
+/* Estado del carrito vacío */
 
 .carrito-vacio {
   text-align: center;
@@ -152,10 +254,14 @@ ion-card ion-button {
   margin: 15px 0;
 }
 
+/* Botón flotante */
+
 ion-fab-button {
   --background: #f4a261;
   --color: #26352e;
 }
+
+/* Adaptación para dispositivos móviles */
 
 @media (max-width: 480px) {
   ion-thumbnail {
@@ -165,5 +271,22 @@ ion-fab-button {
 
   .total {
     font-size: 16px;
+  }
+
+  .cantidades {
+    gap: 6px;
+  }
+
+  .cantidades ion-button {
+    width: 32px;
+    height: 30px;
+  }
+
+  .cantidades ion-button.boton-eliminar {
+    margin-left: 2px;
+  }
+
+  .fila-sincronizacion {
+    font-size: 13px;
   }
 }

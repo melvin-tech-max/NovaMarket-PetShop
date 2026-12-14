@@ -74,3 +74,40 @@ Thumbs.db
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# ==========================================
+# PetLoversRD - Seguridad y credenciales
+# ==========================================
+
+# Variables de entorno privadas
+.env
+.env.*
+!.env.example
+
+# Configuraciones privadas locales
+environment.local.ts
+environment.secret.ts
+
+# Certificados y claves privadas
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Firma privada de Android
+*.jks
+*.keystore
+keystore.properties
+key.properties
+
+# Credenciales de servicios
+service-account*.json
+serviceAccount*.json
+credentials.json
+secrets.json
+
+# Configuracion local de npm
+.npmrc.local
+
+# Respaldos privados
+/Respaldos/
+/backups/
