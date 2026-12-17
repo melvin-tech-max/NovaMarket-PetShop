@@ -1,0 +1,86 @@
+﻿ion-toolbar {
+  --background: #216b53;
+  --color: #fff;
+}
+
+ion-content {
+  --background: #f7faf8;
+  --color: #233a30;
+}
+
+.panel-bluetooth {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 12px 0;
+}
+
+.encabezado {
+  text-align: center;
+  padding: 20px 12px;
+}
+
+.encabezado ion-icon {
+  font-size: 64px;
+  color: #216b53;
+}
+
+h1 {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 12px 0;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.tarjeta {
+  background: #fff;
+  color: #233a30;
+  padding: 20px;
+  margin-bottom: 16px;
+  border: 1px solid #dce7e0;
+  border-radius: 14px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font-size: 15px;
+  border: 1px solid #c4d5ca;
+  border-radius: 8px;
+  background: #fff;
+  color: #233a30;
+}
+
+.boton-enviar {
+  --background: #216b53;
+  --color: #fff;
+  margin-top: 18px;
+  min-height: 48px;
+}
+
+.estado h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.confirmacion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #216b53;
+  font-weight: 600;
+}
+
+.confirmacion ion-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}

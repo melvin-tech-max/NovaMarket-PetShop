@@ -29,7 +29,7 @@ import {
   cloudOfflineOutline,
   logInOutline,
   logOutOutline,
-  personCircleOutline
+  personCircleOutline, bluetoothOutline
 } from 'ionicons/icons';
 
 // Servicios de la aplicación
@@ -94,7 +94,7 @@ export class AppComponent {
       cloudOfflineOutline,
       logInOutline,
       logOutOutline,
-      personCircleOutline
+      personCircleOutline, bluetoothOutline
     });
 
     // Activar la sincronización global.
