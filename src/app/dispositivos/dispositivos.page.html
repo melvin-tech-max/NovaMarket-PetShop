@@ -1,0 +1,122 @@
+﻿<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button menu="menu-principal"></ion-menu-button>
+    </ion-buttons>
+
+    <ion-title>Conectividad Bluetooth</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <main class="panel-bluetooth">
+
+    <section class="encabezado">
+      <ion-icon
+        name="bluetooth-outline"
+        aria-hidden="true">
+      </ion-icon>
+
+      <h1>Compartir producto</h1>
+
+      <p>
+        Comunica tu dispositivo con un servidor cercano
+        mediante Bluetooth LE.
+      </p>
+    </section>
+
+    @if (bluetooth.disponible) {
+
+      <section class="tarjeta">
+
+        <label for="producto">
+          Seleccionar producto
+        </label>
+
+        <select
+          id="producto"
+          [value]="productoSeleccionado() ?? ''"
+          [disabled]="bluetooth.ocupado()"
+          (change)="seleccionarProducto($event)">
+
+          <option value="">
+            Elige un producto
+          </option>
+
+          @for (producto of productos; track producto.id) {
+            <option [value]="producto.id.toString()">
+              {{ producto.nombre }}
+            </option>
+          }
+
+        </select>
+
+        <ion-button
+          expand="block"
+          class="boton-enviar"
+          [disabled]="productoSeleccionado() === null || bluetooth.ocupado()"
+          (click)="enviar()">
+
+          <ion-icon
+            slot="start"
+            name="bluetooth-outline">
+          </ion-icon>
+
+          {{ bluetooth.ocupado()
+            ? 'Procesando...'
+            : 'Buscar dispositivo y enviar' }}
+
+        </ion-button>
+
+      </section>
+
+      <section class="tarjeta estado" aria-live="polite">
+
+        <h2>Estado de Bluetooth</h2>
+
+        <p>{{ bluetooth.mensaje() }}</p>
+
+        @if (bluetooth.productoConfirmado() !== null) {
+
+          <div class="confirmacion">
+
+            <ion-icon
+              name="checkmark-circle-outline"
+              aria-hidden="true">
+            </ion-icon>
+
+            <span>
+              Ultimo producto confirmado:
+              #{{ bluetooth.productoConfirmado() }}
+            </span>
+
+          </div>
+
+        }
+
+      </section>
+
+    } @else {
+
+      <section class="tarjeta estado">
+
+        <h2>Disponible en Android</h2>
+
+        <p>
+          Utiliza la aplicacion Android de PetLoversRD
+          para realizar transferencias Bluetooth.
+        </p>
+
+        <p>
+          Puedes continuar utilizando normalmente
+          el catalogo y el carrito desde esta pagina web.
+        </p>
+
+      </section>
+
+    }
+
+  </main>
+
+</ion-content>

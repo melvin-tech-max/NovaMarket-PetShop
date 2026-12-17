@@ -45,6 +45,9 @@ jobs:
       - name: Pruebas de sincronizacion
         run: npx ng test --no-watch --include="src/app/servicios/sincronizacion*.spec.ts"
 
+      - name: Pruebas unitarias Bluetooth
+        run: npx ng test --no-watch --include="src/app/servicios/bluetooth.spec.ts"
+
       - name: Compilar aplicacion web
         run: npm run build -- --configuration production --base-href /NovaMarket-PetShop/
 
